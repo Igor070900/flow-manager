@@ -1,8 +1,8 @@
-
 package com.iedev.flowmanager.domain.model;
 
 import lombok.Getter;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -10,8 +10,9 @@ import java.util.UUID;
 @Getter
 public class ConversionTask {
 
+    private static final Duration RETENTION_PERIOD = Duration.ofDays(7);
+
     private final UUID id;
-    private final String originalFileName;
     private final StorageObjectReference sourceObject;
     private final UUID requestEventId;
     private final Instant createdAt;
@@ -21,18 +22,15 @@ public class ConversionTask {
     private StorageObjectReference resultObject;
     private Instant completedAt;
     private TaskError error;
+    private Instant expiresAt;
 
     public ConversionTask(
             UUID id,
-            String originalFileName,
             StorageObjectReference sourceObject,
             UUID requestEventId,
             Instant createdAt
     ) {
         this.id = Objects.requireNonNull(id, "id must not be null");
-        this.originalFileName = Objects.requireNonNull(
-                originalFileName, "originalFileName must not be null"
-        );
         this.sourceObject = Objects.requireNonNull(
                 sourceObject, "sourceObject must not be null"
         );
@@ -42,10 +40,6 @@ public class ConversionTask {
         this.createdAt = Objects.requireNonNull(
                 createdAt, "createdAt must not be null"
         );
-
-        if (originalFileName.isBlank()) {
-            throw new IllegalArgumentException("originalFileName must not be blank");
-        }
 
         this.status = ConversionStatus.PROCESSING;
     }
@@ -81,6 +75,7 @@ public class ConversionTask {
 
         this.resultObject = resultObject;
         this.completedAt = completedAt;
+        this.expiresAt = completedAt.plus(RETENTION_PERIOD);
         this.status = ConversionStatus.COMPLETED;
 
         return true;
@@ -96,6 +91,7 @@ public class ConversionTask {
 
         this.error = error;
         this.completedAt = completedAt;
+        this.expiresAt = completedAt.plus(RETENTION_PERIOD);
         this.status = ConversionStatus.FAILED;
 
         return true;

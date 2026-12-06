@@ -1,0 +1,57 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-inbox-events
+      author: eidev
+      changes:
+        - createTable:
+            tableName: inbox_events
+            columns:
+              - column:
+                  name: event_id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: correlation_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: payload
+                  type: JSONB
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: processing_status
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: received_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+
+        - sql:
+            sql: >
+              ALTER TABLE inbox_events
+              ADD CONSTRAINT chk_inbox_events_processing_status
+              CHECK (
+                processing_status IN (
+                  'PROCESSED',
+                  'LATE_RESULT',
+                  'UNKNOWN_TASK'
+                )
+              );
+
+        - createIndex:
+            tableName: inbox_events
+            indexName: idx_inbox_events_correlation_id
+            columns:
+              - column:
+                  name: correlation_id
