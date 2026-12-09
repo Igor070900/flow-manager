@@ -10,8 +10,6 @@ import java.util.UUID;
 @Getter
 public class ConversionTask {
 
-    private static final Duration RETENTION_PERIOD = Duration.ofDays(7);
-
     private final UUID id;
     private final StorageObjectReference sourceObject;
     private final UUID requestEventId;
@@ -64,34 +62,43 @@ public class ConversionTask {
 
     public boolean complete(
             StorageObjectReference resultObject,
-            Instant completedAt
+            Instant completedAt,
+            Duration retentionPeriod
     ) {
         Objects.requireNonNull(resultObject, "resultObject must not be null");
         Objects.requireNonNull(completedAt, "completedAt must not be null");
+        Objects.requireNonNull(retentionPeriod, "retentionPeriod must not be null");
 
+        if (retentionPeriod.isNegative() || retentionPeriod.isZero()) {
+            throw new IllegalArgumentException("retentionPeriod must be positive");
+        }
         if (status != ConversionStatus.PROCESSING) {
             return false;
         }
 
         this.resultObject = resultObject;
         this.completedAt = completedAt;
-        this.expiresAt = completedAt.plus(RETENTION_PERIOD);
+        this.expiresAt = completedAt.plus(retentionPeriod);
         this.status = ConversionStatus.COMPLETED;
 
         return true;
     }
 
-    public boolean fail(TaskError error, Instant completedAt) {
+    public boolean fail(TaskError error, Instant completedAt, Duration retentionPeriod) {
         Objects.requireNonNull(error, "error must not be null");
         Objects.requireNonNull(completedAt, "completedAt must not be null");
+        Objects.requireNonNull(retentionPeriod, "retentionPeriod must not be null");
 
+        if (retentionPeriod.isNegative() || retentionPeriod.isZero()) {
+            throw new IllegalArgumentException("retentionPeriod must be positive");
+        }
         if (status != ConversionStatus.PROCESSING) {
             return false;
         }
 
         this.error = error;
         this.completedAt = completedAt;
-        this.expiresAt = completedAt.plus(RETENTION_PERIOD);
+        this.expiresAt = completedAt.plus(retentionPeriod);
         this.status = ConversionStatus.FAILED;
 
         return true;
