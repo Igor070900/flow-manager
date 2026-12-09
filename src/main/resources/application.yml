@@ -9,6 +9,9 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
 
+conversion:
+  retention-period: ${CONVERSION_RETENTION_PERIOD:7d}
+
 storage:
   s3:
     endpoint: ${S3_ENDPOINT:http://localhost:9000}

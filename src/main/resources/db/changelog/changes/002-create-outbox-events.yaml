@@ -1,0 +1,120 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-outbox-events
+      author: iedev
+      changes:
+        - createTable:
+            tableName: outbox_events
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: aggregate_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: topic
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payload
+                  type: JSONB
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: attempts
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: next_attempt_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: locked_until
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: lock_token
+                  type: UUID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: published_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: last_error
+                  type: TEXT
+
+        - sql:
+            sql: >
+              ALTER TABLE outbox_events
+              ADD CONSTRAINT chk_outbox_events_status
+              CHECK (status IN ('PENDING', 'PROCESSING', 'PUBLISHED'));
+        - sql:
+            sql: >
+              ALTER TABLE outbox_events
+              ADD CONSTRAINT chk_outbox_events_attempts
+              CHECK (attempts >= 0);
+        - sql:
+            sql: >
+              ALTER TABLE outbox_events
+              ADD CONSTRAINT chk_outbox_events_state
+              CHECK (
+                (
+                  status = 'PENDING'
+                  AND published_at IS NULL
+                  AND locked_until IS NULL
+                  AND lock_token IS NULL
+                )
+                OR
+                (
+                  status = 'PROCESSING'
+                  AND published_at IS NULL
+                  AND locked_until IS NOT NULL
+                  AND lock_token IS NOT NULL
+                )
+                OR
+                (
+                  status = 'PUBLISHED'
+                  AND published_at IS NOT NULL
+                  AND locked_until IS NULL
+                  AND lock_token IS NULL
+                )
+              );
+
+        - createIndex:
+            tableName: outbox_events
+            indexName: idx_outbox_events_pending
+            columns:
+              - column:
+                  name: next_attempt_at
+              - column:
+                  name: created_at
+            where: status = 'PENDING'
+        - createIndex:
+            tableName: outbox_events
+            indexName: idx_outbox_events_processing
+            columns:
+              - column:
+                  name: locked_until
+            where: status = 'PROCESSING'

@@ -1,1 +1,9 @@
-databaseChangeLog: []
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/001-create-conversion-tasks.yaml
+  - include:
+      file: db/changelog/changes/002-create-outbox-events.yaml
+  - include:
+      file: db/changelog/changes/003-create-inbox-events.yaml
+  - include:
+      file: db/changelog/changes/004-create-storage-cleanup-items.yaml
