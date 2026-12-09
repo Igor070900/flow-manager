@@ -2,6 +2,7 @@ package com.iedev.flowmanager.adapter.out.storage;
 
 import com.iedev.flowmanager.application.port.out.ObjectStoragePort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
@@ -10,6 +11,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.nio.file.Path;
 
+@Component
 @RequiredArgsConstructor
 public class S3StorageAdapter implements ObjectStoragePort {
     private final S3Client s3Client;
