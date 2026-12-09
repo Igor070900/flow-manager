@@ -7,6 +7,12 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Represents a file conversion task and its lifecycle.
+ *
+ * <p>A task starts in PROCESSING state and can transition
+ * to either COMPLETED or FAILED state.</p>
+ */
 @Getter
 public class ConversionTask {
 
@@ -22,6 +28,14 @@ public class ConversionTask {
     private TaskError error;
     private Instant expiresAt;
 
+    /**
+     * Creates a new conversion task in PROCESSING state.
+     *
+     * @param id unique task identifier
+     * @param sourceObject reference to the source file in object storage
+     * @param requestEventId identifier of the conversion request event
+     * @param createdAt task creation timestamp
+     */
     public ConversionTask(
             UUID id,
             StorageObjectReference sourceObject,
@@ -42,6 +56,12 @@ public class ConversionTask {
         this.status = ConversionStatus.PROCESSING;
     }
 
+    /**
+     * Marks the conversion request as published.
+     *
+     * @param publishedAt publication timestamp
+     * @return true if the publication timestamp was set, false otherwise
+     */
     public void markRequestPublished(Instant publishedAt) {
         Objects.requireNonNull(publishedAt, "publishedAt must not be null");
 
@@ -60,6 +80,14 @@ public class ConversionTask {
         this.requestPublishedAt = publishedAt;
     }
 
+    /**
+     * Completes the task successfully.
+     *
+     * @param resultObject reference to the converted file
+     * @param completedAt completion timestamp
+     * @param retentionPeriod result retention period
+     * @return true if the task was completed, false if it was already terminal
+     */
     public boolean complete(
             StorageObjectReference resultObject,
             Instant completedAt,
@@ -84,6 +112,14 @@ public class ConversionTask {
         return true;
     }
 
+    /**
+     * Marks the task as failed.
+     *
+     * @param error error details
+     * @param completedAt failure timestamp
+     * @param retentionPeriod task retention period
+     * @return true if the task was failed, false if it was already terminal
+     */
     public boolean fail(TaskError error, Instant completedAt, Duration retentionPeriod) {
         Objects.requireNonNull(error, "error must not be null");
         Objects.requireNonNull(completedAt, "completedAt must not be null");

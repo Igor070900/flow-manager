@@ -20,6 +20,12 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Application service responsible for uploading files and creating conversion tasks.
+ *
+ * <p>Stores the source file in object storage and persists the corresponding
+ * conversion task in the database.</p>
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -29,6 +35,14 @@ public class UploadFileService implements UploadFileUseCase {
     private final ConversionTaskRepositoryPort conversionTaskRepositoryPort;
     private final StorageProperties storageProperties;
 
+    /**
+     * Uploads a file and creates a conversion task.
+     *
+     * @param command upload parameters
+     * @return identifier of the created conversion task
+     * @throws InvalidFileException if the uploaded file is empty or its size is invalid
+     * @throws IllegalStateException if file upload or task persistence fails
+     */
     @Override
     public UUID upload(UploadFileCommand command) {
         Objects.requireNonNull(command, "command must not be null");

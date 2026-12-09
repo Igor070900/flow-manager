@@ -8,6 +8,12 @@ import com.iedev.flowmanager.domain.model.StorageObjectReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+/**
+ * Persistence adapter for conversion tasks.
+ *
+ * <p>Maps domain conversion tasks to JPA entities and stores them
+ * in the database.</p>
+ */
 @Component
 @RequiredArgsConstructor
 public class ConversionTaskPersistenceAdapter implements ConversionTaskRepositoryPort {

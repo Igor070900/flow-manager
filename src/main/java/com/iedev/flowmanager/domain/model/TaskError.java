@@ -2,6 +2,12 @@ package com.iedev.flowmanager.domain.model;
 
 import java.util.Objects;
 
+/**
+ * Represents an error associated with a failed conversion task.
+ *
+ * @param code machine-readable error code
+ * @param message human-readable error description
+ */
 public record TaskError(
         String code,
         String message

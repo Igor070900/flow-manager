@@ -11,6 +11,12 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.nio.file.Path;
 
+/**
+ * S3-compatible object storage adapter.
+ *
+ * <p>Provides file upload, download and deletion operations using AWS SDK
+ * and an S3-compatible storage service such as RustFS.</p>
+ */
 @Component
 @RequiredArgsConstructor
 public class S3StorageAdapter implements ObjectStoragePort {
