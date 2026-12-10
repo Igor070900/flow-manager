@@ -30,18 +30,20 @@ public class FileController {
             throw new InvalidFileException("File must not be empty");
         }
 
-        var command = new UploadFileCommand(
-                file.getOriginalFilename(),
-                file.getSize(),
-                file.getInputStream()
-        );
+        try (var inputStream = file.getInputStream()) {
+            var command = new UploadFileCommand(
+                    file.getOriginalFilename(),
+                    file.getSize(),
+                    inputStream
+            );
 
-        UUID fileId = uploadFileUseCase.upload(command);
-        URI location = URI.create("/api/v1/files/" + fileId + "/status");
-        var response = new UploadFileResponse(fileId, ConversionStatus.PROCESSING);
+            UUID fileId = uploadFileUseCase.upload(command);
+            URI location = URI.create("/api/v1/files/" + fileId + "/status");
+            var response = new UploadFileResponse(fileId, ConversionStatus.PROCESSING);
 
-        return ResponseEntity.accepted()
-                .location(location)
-                .body(response);
+            return ResponseEntity.accepted()
+                    .location(location)
+                    .body(response);
+        }
     }
 }
