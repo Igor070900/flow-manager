@@ -15,9 +15,22 @@ spring:
     enabled: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 conversion:
   retention-period: ${CONVERSION_RETENTION_PERIOD:7d}
+  request-topic: ${CONVERSION_REQUEST_TOPIC:to-convert}
+
+outbox:
+  batch-size: ${OUTBOX_BATCH_SIZE:50}
+  poll-interval: ${OUTBOX_POLL_INTERVAL:1s}
+  reservation-duration: ${OUTBOX_RESERVATION_DURATION:1m}
+  send-timeout: ${OUTBOX_SEND_TIMEOUT:5s}
+  initial-retry-delay: ${OUTBOX_INITIAL_RETRY_DELAY:30s}
+  max-retry-delay: ${OUTBOX_MAX_RETRY_DELAY:5m}
+  retry-jitter-factor: ${OUTBOX_RETRY_JITTER_FACTOR:0.2}
 
 storage:
   s3:
