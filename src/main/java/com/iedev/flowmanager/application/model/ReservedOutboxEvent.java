@@ -3,12 +3,12 @@ package com.iedev.flowmanager.application.model;
 import java.util.UUID;
 
 /**
- * Outbox-событие, зарезервированное для публикации в Kafka.
+ * An Outbox event reserved for publication to Kafka.
  *
- * @param id идентификатор Outbox-события
- * @param topic Kafka-топик
- * @param payload JSON-содержимое события
- * @param lockToken токен текущей блокировки
+ * @param id        the Outbox event identifier
+ * @param topic     the Kafka topic
+ * @param payload   the JSON event payload
+ * @param lockToken the current lock token
  */
 public record ReservedOutboxEvent(
         UUID id,
