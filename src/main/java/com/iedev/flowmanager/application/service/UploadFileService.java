@@ -1,12 +1,16 @@
 package com.iedev.flowmanager.application.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.iedev.flowmanager.application.event.ConversionRequestEvent;
 import com.iedev.flowmanager.application.port.in.UploadFileCommand;
 import com.iedev.flowmanager.application.port.in.UploadFileUseCase;
 import com.iedev.flowmanager.application.port.out.ConversionTaskRepositoryPort;
 import com.iedev.flowmanager.application.port.out.ObjectStoragePort;
+import com.iedev.flowmanager.config.ConversionProperties;
 import com.iedev.flowmanager.config.StorageProperties;
 import com.iedev.flowmanager.domain.exception.InvalidFileException;
 import com.iedev.flowmanager.domain.model.ConversionTask;
+import com.iedev.flowmanager.domain.model.OutboxEvent;
 import com.iedev.flowmanager.domain.model.StorageObjectReference;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,8 +36,10 @@ import java.util.UUID;
 public class UploadFileService implements UploadFileUseCase {
 
     private final ObjectStoragePort objectStoragePort;
-    private final ConversionTaskRepositoryPort conversionTaskRepositoryPort;
+    private final PersistConversionTaskService persistConversionTaskService;
     private final StorageProperties storageProperties;
+    private final ConversionProperties conversionProperties;
+    private final ObjectMapper objectMapper;
 
     /**
      * Uploads a file and creates a conversion task.
@@ -74,8 +80,38 @@ public class UploadFileService implements UploadFileUseCase {
             uploaded = true;
 
             var sourceObject = new StorageObjectReference(bucket, objectKey, command.fileName());
-            var task = new ConversionTask(fileId, sourceObject, UUID.randomUUID(), Instant.now());
-            conversionTaskRepositoryPort.save(task);
+
+            UUID eventId = UUID.randomUUID();
+            Instant createdAt = Instant.now();
+
+            var task = new ConversionTask(
+                    fileId,
+                    sourceObject,
+                    eventId,
+                    createdAt
+            );
+
+            var requestEvent = new ConversionRequestEvent(
+                    eventId,
+                    fileId,
+                    bucket,
+                    objectKey,
+                    command.fileName()
+            );
+
+            String payload = objectMapper.writeValueAsString(requestEvent);
+
+            var outboxEvent = new OutboxEvent(
+                    eventId,
+                    fileId,
+                    OutboxEvent.CONVERSION_REQUESTED,
+                    conversionProperties.requestTopic(),
+                    payload,
+                    createdAt,
+                    createdAt
+            );
+
+            persistConversionTaskService.save(task, outboxEvent);
 
             return fileId;
         } catch (InvalidFileException exception) {
