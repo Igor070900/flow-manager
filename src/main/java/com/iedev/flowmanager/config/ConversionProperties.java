@@ -7,6 +7,8 @@ import java.time.Duration;
 @ConfigurationProperties(prefix = "conversion")
 public record ConversionProperties(
         Duration retentionPeriod,
-        String requestTopic
+        String requestTopic,
+        String resultTopic,
+        String dltTopic
 ) {
 }

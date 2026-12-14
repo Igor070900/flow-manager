@@ -57,6 +57,45 @@ public class ConversionTask {
     }
 
     /**
+     * Восстанавливает задачу конвертации из сохранённого состояния.
+     *
+     * @param id уникальный идентификатор задачи
+     * @param sourceObject ссылка на исходный файл
+     * @param requestEventId идентификатор события запроса
+     * @param createdAt время создания задачи
+     * @param status текущий статус задачи
+     * @param requestPublishedAt время публикации запроса
+     * @param resultObject ссылка на результат конвертации
+     * @param completedAt время завершения задачи
+     * @param error информация об ошибке
+     * @param expiresAt время истечения срока хранения
+     * @return восстановленная задача
+     */
+    public static ConversionTask restore(
+            UUID id,
+            StorageObjectReference sourceObject,
+            UUID requestEventId,
+            Instant createdAt,
+            ConversionStatus status,
+            Instant requestPublishedAt,
+            StorageObjectReference resultObject,
+            Instant completedAt,
+            TaskError error,
+            Instant expiresAt
+    ) {
+        var task = new ConversionTask(id, sourceObject, requestEventId, createdAt);
+
+        task.status = Objects.requireNonNull(status, "status must not be null");
+        task.requestPublishedAt = requestPublishedAt;
+        task.resultObject = resultObject;
+        task.completedAt = completedAt;
+        task.error = error;
+        task.expiresAt = expiresAt;
+
+        return task;
+    }
+
+    /**
      * Marks the conversion request as published.
      *
      * @param publishedAt publication timestamp
