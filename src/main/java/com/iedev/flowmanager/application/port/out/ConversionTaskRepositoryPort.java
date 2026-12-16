@@ -6,14 +6,14 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Output port for persisting conversion tasks.
+ * Исходящий порт для сохранения и поиска задач конвертации.
  */
 public interface ConversionTaskRepositoryPort {
 
     /**
-     * Saves a conversion task.
+     * Сохраняет задачу конвертации.
      *
-     * @param task conversion task to save
+     * @param task задача конвертации для сохранения
      */
     void save(ConversionTask task);
 

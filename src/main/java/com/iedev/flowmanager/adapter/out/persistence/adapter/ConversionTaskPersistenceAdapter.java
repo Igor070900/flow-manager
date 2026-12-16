@@ -13,10 +13,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Persistence adapter for conversion tasks.
+ * Адаптер для работы с задачами конвертации в базе данных.
  *
- * <p>Maps domain conversion tasks to JPA entities and stores them
- * in the database.</p>
+ * <p>Преобразует доменные модели задач конвертации в JPA-сущности
+ * и сохраняет их с помощью Spring Data JPA.</p>
  */
 @Component
 @RequiredArgsConstructor
