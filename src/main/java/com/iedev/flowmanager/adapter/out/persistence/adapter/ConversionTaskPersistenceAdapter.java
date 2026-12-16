@@ -5,14 +5,18 @@ import com.iedev.flowmanager.adapter.out.persistence.repository.ConversionTaskJp
 import com.iedev.flowmanager.application.port.out.ConversionTaskRepositoryPort;
 import com.iedev.flowmanager.domain.model.ConversionTask;
 import com.iedev.flowmanager.domain.model.StorageObjectReference;
+import com.iedev.flowmanager.domain.model.TaskError;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
+import java.util.UUID;
+
 /**
- * Persistence adapter for conversion tasks.
+ * Адаптер для работы с задачами конвертации в базе данных.
  *
- * <p>Maps domain conversion tasks to JPA entities and stores them
- * in the database.</p>
+ * <p>Преобразует доменные модели задач конвертации в JPA-сущности
+ * и сохраняет их с помощью Spring Data JPA.</p>
  */
 @Component
 @RequiredArgsConstructor
@@ -51,5 +55,49 @@ public class ConversionTaskPersistenceAdapter implements ConversionTaskRepositor
         }
 
         repository.save(entity);
+    }
+
+    @Override
+    public Optional<ConversionTask> findByRequestEventId(UUID requestEventId) {
+        return repository.findByRequestEventId(requestEventId)
+                .map(this::toDomain);
+    }
+
+    private ConversionTask toDomain(ConversionTaskEntity entity) {
+        StorageObjectReference sourceObject = new StorageObjectReference(
+                entity.getSourceBucket(),
+                entity.getSourceObjectKey(),
+                entity.getSourceFileName()
+        );
+
+        StorageObjectReference resultObject = null;
+        if (entity.getResultBucket() != null) {
+            resultObject = new StorageObjectReference(
+                    entity.getResultBucket(),
+                    entity.getResultObjectKey(),
+                    entity.getResultFileName()
+            );
+        }
+
+        TaskError error = null;
+        if (entity.getErrorCode() != null) {
+            error = new TaskError(
+                    entity.getErrorCode(),
+                    entity.getErrorMessage()
+            );
+        }
+
+        return ConversionTask.restore(
+                entity.getId(),
+                sourceObject,
+                entity.getRequestEventId(),
+                entity.getCreatedAt(),
+                entity.getStatus(),
+                entity.getRequestPublishedAt(),
+                resultObject,
+                entity.getCompletedAt(),
+                error,
+                entity.getExpiresAt()
+        );
     }
 }

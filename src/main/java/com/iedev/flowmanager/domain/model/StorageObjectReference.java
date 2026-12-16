@@ -3,11 +3,11 @@ package com.iedev.flowmanager.domain.model;
 import java.util.Objects;
 
 /**
- * Represents a reference to an object stored in external storage.
+ * Представляет ссылку на объект, хранящийся во внешнем хранилище.
  *
- * @param bucket storage bucket name
- * @param objectKey unique object key within the bucket
- * @param fileName original file name
+ * @param bucket имя бакета хранилища
+ * @param objectKey уникальный ключ объекта внутри бакета
+ * @param fileName исходное имя файла
  */
 public record StorageObjectReference (
         String bucket,

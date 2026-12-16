@@ -3,10 +3,10 @@ package com.iedev.flowmanager.domain.model;
 import java.util.Objects;
 
 /**
- * Represents an error associated with a failed conversion task.
+ * Представляет информацию об ошибке, возникшей при конвертации задачи.
  *
- * @param code machine-readable error code
- * @param message human-readable error description
+ * @param code машинно-читаемый код ошибки
+ * @param message описание ошибки для пользователя или вызывающей системы
  */
 public record TaskError(
         String code,
