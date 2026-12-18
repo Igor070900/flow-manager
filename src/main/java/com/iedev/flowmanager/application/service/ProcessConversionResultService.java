@@ -27,6 +27,8 @@ public class ProcessConversionResultService implements ProcessConversionResultUs
     private final InboxEventRepositoryPort inboxEventRepository;
     private final ConversionProperties conversionProperties;
     private final StorageCleanupRepositoryPort storageCleanupRepository;
+    private static final String TIMEOUT_ERROR_CODE = "CONVERSION_TIMEOUT";
+    private static final String TIMEOUT_ERROR_MESSAGE = "Истекло время ожидания результата конвертации.";
 
     /**
      * Обрабатывает результат конвертации и регистрирует его в Inbox.
@@ -57,6 +59,41 @@ public class ProcessConversionResultService implements ProcessConversionResultUs
             boolean saved = saveInboxEvent(event, payload, InboxProcessingStatus.LATE_RESULT);
 
             if (saved && "COMPLETED".equals(event.status()) && event.result() != null) {
+                storageCleanupRepository.enqueue(
+                        event.result().bucket(),
+                        event.result().objectKey(),
+                        Instant.now()
+                );
+            }
+
+            return;
+        }
+
+        Objects.requireNonNull(event.completedAt(), "completedAt must not be null");
+
+        Instant requestPublishedAt = Objects.requireNonNull(
+                task.getRequestPublishedAt(),
+                "requestPublishedAt must not be null"
+        );
+
+        Instant deadline = requestPublishedAt.plus(conversionProperties.requestTimeout());
+
+        if (event.completedAt().isAfter(deadline)) {
+            boolean saved = saveInboxEvent(event, payload, InboxProcessingStatus.LATE_RESULT);
+
+            if (!saved) {
+                return;
+            }
+
+            task.fail(
+                    new TaskError(TIMEOUT_ERROR_CODE, TIMEOUT_ERROR_MESSAGE),
+                    Instant.now(),
+                    conversionProperties.retentionPeriod()
+            );
+
+            conversionTaskRepository.save(task);
+
+            if ("COMPLETED".equals(event.status()) && event.result() != null) {
                 storageCleanupRepository.enqueue(
                         event.result().bucket(),
                         event.result().objectKey(),
