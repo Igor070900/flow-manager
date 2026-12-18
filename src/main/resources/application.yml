@@ -35,6 +35,8 @@ conversion:
   request-topic: ${CONVERSION_REQUEST_TOPIC:to-convert}
   result-topic: ${CONVERSION_RESULT_TOPIC:pdf-conversion-results}
   dlt-topic: ${CONVERSION_DLT_TOPIC:pdf-conversion-results-dlt}
+  retention-poll-interval: ${CONVERSION_RETENTION_POLL_INTERVAL:1m}
+  retention-batch-size: ${CONVERSION_RETENTION_BATCH_SIZE:50}
 
 outbox:
   batch-size: ${OUTBOX_BATCH_SIZE:50}

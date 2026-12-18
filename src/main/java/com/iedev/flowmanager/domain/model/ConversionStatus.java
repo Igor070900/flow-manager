@@ -1,7 +1,7 @@
 package com.iedev.flowmanager.domain.model;
 
 /**
- * Represents the current state of a conversion task.
+ * Определяет текущее состояние задачи конвертации.
  */
 public enum ConversionStatus {
     PROCESSING,

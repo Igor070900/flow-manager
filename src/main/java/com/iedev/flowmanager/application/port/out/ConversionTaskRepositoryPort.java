@@ -51,4 +51,20 @@ public interface ConversionTaskRepositoryPort {
      * @return список найденных задач
      */
     List<ConversionTask> findExpiredProcessingTasks(Instant deadline, int limit);
+
+    /**
+     * Находит завершённые задачи конвертации с истёкшим сроком хранения.
+     *
+     * @param now текущее время
+     * @param limit максимальное количество задач
+     * @return список найденных задач
+     */
+    List<ConversionTask> findExpiredCompletedTasks(Instant now, int limit);
+
+    /**
+     * Удаляет задачу конвертации по идентификатору.
+     *
+     * @param id идентификатор задачи конвертации
+     */
+    void deleteById(UUID id);
 }
