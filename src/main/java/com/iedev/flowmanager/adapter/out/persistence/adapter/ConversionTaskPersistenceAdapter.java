@@ -106,4 +106,10 @@ public class ConversionTaskPersistenceAdapter implements ConversionTaskRepositor
         return repository.findById(id)
                 .map(this::toDomain);
     }
+
+    @Override
+    public Optional<ConversionTask> findByIdForUpdate(UUID id) {
+        return repository.findByIdForUpdate(id)
+                .map(this::toDomain);
+    }
 }

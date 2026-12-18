@@ -32,4 +32,12 @@ public interface ConversionTaskRepositoryPort {
      * @return задача конвертации, если она найдена
      */
     Optional<ConversionTask> findById(UUID id);
+
+    /**
+     * Находит задачу конвертации по идентификатору с блокировкой строки для обновления.
+     *
+     * @param id идентификатор задачи конвертации
+     * @return Optional с найденной задачей или пустой Optional, если задача не найдена
+     */
+    Optional<ConversionTask> findByIdForUpdate(UUID id);
 }
