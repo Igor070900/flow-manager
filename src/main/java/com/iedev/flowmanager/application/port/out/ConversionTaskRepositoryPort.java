@@ -2,6 +2,8 @@ package com.iedev.flowmanager.application.port.out;
 
 import com.iedev.flowmanager.domain.model.ConversionTask;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -40,4 +42,13 @@ public interface ConversionTaskRepositoryPort {
      * @return Optional с найденной задачей или пустой Optional, если задача не найдена
      */
     Optional<ConversionTask> findByIdForUpdate(UUID id);
+
+    /**
+     * Находит задачи конвертации с истёкшим сроком ожидания результата.
+     *
+     * @param deadline крайний срок публикации запроса
+     * @param limit максимальное количество задач
+     * @return список найденных задач
+     */
+    List<ConversionTask> findExpiredProcessingTasks(Instant deadline, int limit);
 }

@@ -4,6 +4,7 @@ import com.iedev.flowmanager.application.event.ConversionResultEvent;
 import com.iedev.flowmanager.application.port.in.ProcessConversionResultUseCase;
 import com.iedev.flowmanager.application.port.out.ConversionTaskRepositoryPort;
 import com.iedev.flowmanager.application.port.out.InboxEventRepositoryPort;
+import com.iedev.flowmanager.application.port.out.StorageCleanupRepositoryPort;
 import com.iedev.flowmanager.config.ConversionProperties;
 import com.iedev.flowmanager.domain.model.ConversionStatus;
 import com.iedev.flowmanager.domain.model.ConversionTask;
@@ -25,6 +26,7 @@ public class ProcessConversionResultService implements ProcessConversionResultUs
     private final ConversionTaskRepositoryPort conversionTaskRepository;
     private final InboxEventRepositoryPort inboxEventRepository;
     private final ConversionProperties conversionProperties;
+    private final StorageCleanupRepositoryPort storageCleanupRepository;
 
     /**
      * Обрабатывает результат конвертации и регистрирует его в Inbox.
@@ -52,7 +54,16 @@ public class ProcessConversionResultService implements ProcessConversionResultUs
         }
 
         if (task.getStatus() != ConversionStatus.PROCESSING) {
-            saveInboxEvent(event, payload, InboxProcessingStatus.LATE_RESULT);
+            boolean saved = saveInboxEvent(event, payload, InboxProcessingStatus.LATE_RESULT);
+
+            if (saved && "COMPLETED".equals(event.status()) && event.result() != null) {
+                storageCleanupRepository.enqueue(
+                        event.result().bucket(),
+                        event.result().objectKey(),
+                        Instant.now()
+                );
+            }
+
             return;
         }
 
