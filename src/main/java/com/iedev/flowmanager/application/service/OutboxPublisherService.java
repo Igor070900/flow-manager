@@ -25,6 +25,7 @@ public class OutboxPublisherService {
     private final MessagePublisherPort messagePublisher;
     private final OutboxRetryPolicy retryPolicy;
     private final OutboxProperties properties;
+    private final MarkConversionRequestPublishedService markConversionRequestPublishedService;
 
     @Scheduled(fixedDelayString = "${outbox.poll-interval:1s}")
     public void publishPendingEvents() {
@@ -74,8 +75,9 @@ public class OutboxPublisherService {
             return;
         }
 
-        boolean published = outboxEventRepository.markPublished(
+        boolean published = markConversionRequestPublishedService.markPublished(
                 event.id(),
+                event.aggregateId(),
                 event.lockToken(),
                 Instant.now()
         );

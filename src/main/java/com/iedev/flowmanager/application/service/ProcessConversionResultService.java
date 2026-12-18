@@ -4,6 +4,7 @@ import com.iedev.flowmanager.application.event.ConversionResultEvent;
 import com.iedev.flowmanager.application.port.in.ProcessConversionResultUseCase;
 import com.iedev.flowmanager.application.port.out.ConversionTaskRepositoryPort;
 import com.iedev.flowmanager.application.port.out.InboxEventRepositoryPort;
+import com.iedev.flowmanager.application.port.out.StorageCleanupRepositoryPort;
 import com.iedev.flowmanager.config.ConversionProperties;
 import com.iedev.flowmanager.domain.model.ConversionStatus;
 import com.iedev.flowmanager.domain.model.ConversionTask;
@@ -25,6 +26,9 @@ public class ProcessConversionResultService implements ProcessConversionResultUs
     private final ConversionTaskRepositoryPort conversionTaskRepository;
     private final InboxEventRepositoryPort inboxEventRepository;
     private final ConversionProperties conversionProperties;
+    private final StorageCleanupRepositoryPort storageCleanupRepository;
+    private static final String TIMEOUT_ERROR_CODE = "CONVERSION_TIMEOUT";
+    private static final String TIMEOUT_ERROR_MESSAGE = "Истекло время ожидания результата конвертации.";
 
     /**
      * Обрабатывает результат конвертации и регистрирует его в Inbox.
@@ -52,7 +56,51 @@ public class ProcessConversionResultService implements ProcessConversionResultUs
         }
 
         if (task.getStatus() != ConversionStatus.PROCESSING) {
-            saveInboxEvent(event, payload, InboxProcessingStatus.LATE_RESULT);
+            boolean saved = saveInboxEvent(event, payload, InboxProcessingStatus.LATE_RESULT);
+
+            if (saved && "COMPLETED".equals(event.status()) && event.result() != null) {
+                storageCleanupRepository.enqueue(
+                        event.result().bucket(),
+                        event.result().objectKey(),
+                        Instant.now()
+                );
+            }
+
+            return;
+        }
+
+        Objects.requireNonNull(event.completedAt(), "completedAt must not be null");
+
+        Instant requestPublishedAt = Objects.requireNonNull(
+                task.getRequestPublishedAt(),
+                "requestPublishedAt must not be null"
+        );
+
+        Instant deadline = requestPublishedAt.plus(conversionProperties.requestTimeout());
+
+        if (event.completedAt().isAfter(deadline)) {
+            boolean saved = saveInboxEvent(event, payload, InboxProcessingStatus.LATE_RESULT);
+
+            if (!saved) {
+                return;
+            }
+
+            task.fail(
+                    new TaskError(TIMEOUT_ERROR_CODE, TIMEOUT_ERROR_MESSAGE),
+                    Instant.now(),
+                    conversionProperties.retentionPeriod()
+            );
+
+            conversionTaskRepository.save(task);
+
+            if ("COMPLETED".equals(event.status()) && event.result() != null) {
+                storageCleanupRepository.enqueue(
+                        event.result().bucket(),
+                        event.result().objectKey(),
+                        Instant.now()
+                );
+            }
+
             return;
         }
 

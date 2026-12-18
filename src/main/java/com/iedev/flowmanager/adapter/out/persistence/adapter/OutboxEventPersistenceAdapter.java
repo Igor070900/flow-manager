@@ -15,6 +15,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Адаптер для работы с Outbox-событиями в базе данных.
+ *
+ * <p>Преобразует доменные модели Outbox-событий в JPA-сущности
+ * и обеспечивает сохранение, резервирование и изменение их статусов.</p>
+ */
 @Component
 @RequiredArgsConstructor
 public class OutboxEventPersistenceAdapter implements OutboxEventRepositoryPort {
@@ -22,6 +28,11 @@ public class OutboxEventPersistenceAdapter implements OutboxEventRepositoryPort 
     private final OutboxEventJpaRepository repository;
     private final ObjectMapper objectMapper;
 
+    /**
+     * Сохраняет новое Outbox-событие в базе данных.
+     *
+     * @param event Outbox-событие для сохранения
+     */
     @Override
     public void save(OutboxEvent event) {
         var entity = new OutboxEventEntity();
@@ -45,6 +56,17 @@ public class OutboxEventPersistenceAdapter implements OutboxEventRepositoryPort 
         repository.save(entity);
     }
 
+    /**
+     * Резервирует доступные Outbox-события для публикации.
+     *
+     * <p>Для каждого зарезервированного события устанавливает статус PROCESSING,
+     * время окончания резервации и уникальный lockToken.</p>
+     *
+     * @param now текущее время
+     * @param lockedUntil время окончания резервации
+     * @param batchSize максимальное количество событий для резервирования
+     * @return список зарезервированных событий
+     */
     @Override
     @Transactional
     public List<ReservedOutboxEvent> reservePending(Instant now, Instant lockedUntil, int batchSize) {
@@ -60,6 +82,7 @@ public class OutboxEventPersistenceAdapter implements OutboxEventRepositoryPort 
 
                     return new ReservedOutboxEvent(
                             entity.getId(),
+                            entity.getAggregateId(),
                             entity.getTopic(),
                             entity.getPayload().toString(),
                             lockToken,
@@ -69,12 +92,35 @@ public class OutboxEventPersistenceAdapter implements OutboxEventRepositoryPort 
                 .toList();
     }
 
+    /**
+     * Отмечает Outbox-событие как опубликованное.
+     *
+     * <p>Изменение выполняется только при условии, что событие находится
+     * в статусе PROCESSING и переданный lockToken соответствует текущей резервации.</p>
+     *
+     * @param eventId идентификатор Outbox-события
+     * @param lockToken токен текущей резервации
+     * @param publishedAt время успешной публикации
+     * @return true, если событие успешно отмечено как опубликованное
+     */
     @Override
     @Transactional
     public boolean markPublished(UUID eventId, UUID lockToken, Instant publishedAt) {
         return repository.markPublished(eventId, lockToken, publishedAt) == 1;
     }
 
+    /**
+     * Регистрирует неудачную попытку публикации Outbox-события.
+     *
+     * <p>Изменение выполняется только при условии, что событие находится
+     * в статусе PROCESSING и переданный lockToken соответствует текущей резервации.</p>
+     *
+     * @param eventId идентификатор Outbox-события
+     * @param lockToken токен текущей резервации
+     * @param nextAttemptAt время следующей попытки публикации
+     * @param error описание ошибки публикации
+     * @return true, если информация о неудачной попытке успешно сохранена
+     */
     @Override
     @Transactional
     public boolean markFailed(UUID eventId, UUID lockToken, Instant nextAttemptAt, String error) {
