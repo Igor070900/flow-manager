@@ -48,4 +48,16 @@ public class StorageCleanupItemEntity {
 
     @Column(name = "last_error", columnDefinition = "TEXT")
     private String lastError;
+
+    /**
+     * Резервирует запись очереди очистки за текущим обработчиком.
+     *
+     * @param lockToken уникальный токен текущей резервации
+     * @param lockedUntil время окончания резервации
+     */
+    public void reserve(UUID lockToken, Instant lockedUntil) {
+        this.status = "PROCESSING";
+        this.lockToken = lockToken;
+        this.lockedUntil = lockedUntil;
+    }
 }
