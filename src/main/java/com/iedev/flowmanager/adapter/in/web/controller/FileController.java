@@ -14,6 +14,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+
+import com.iedev.flowmanager.domain.model.TaskError;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -69,7 +71,7 @@ public class FileController {
                 task.getStatus(),
                 task.getCreatedAt(),
                 task.getCompletedAt(),
-                task.getError()
+                toErrorResponse(task.getError())
         );
 
         return ResponseEntity.ok(response);
@@ -109,5 +111,30 @@ public class FileController {
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .contentLength(Files.size(tempFile))
                 .body(responseBody);
+    }
+
+    /**
+     * Преобразует внутреннюю ошибку в безопасное публичное представление.
+     *
+     * Техническое сообщение PDF Toolkit не передаётся клиенту.
+     */
+    private ConversionTaskStatusResponse.ErrorResponse toErrorResponse(TaskError error) {
+        if (error == null) {
+            return null;
+        }
+
+        String message = switch (error.code()) {
+            case "CONVERSION_TIMEOUT" ->
+                    "Превышено время ожидания конвертации файла.";
+            case "CONVERSION_FAILED" ->
+                    "Не удалось сконвертировать файл.";
+            default ->
+                    "При обработке файла произошла ошибка.";
+        };
+
+        return new ConversionTaskStatusResponse.ErrorResponse(
+                error.code(),
+                message
+        );
     }
 }

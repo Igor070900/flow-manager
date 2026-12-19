@@ -1,52 +1,49 @@
 package com.iedev.flowmanager.application.event;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
- * Событие с результатом конвертации, полученное из PDF Toolkit.
+ * Событие с результатом конвертации файла.
  *
- * @param eventId уникальный идентификатор события
- * @param correlationId идентификатор исходного события запроса
- * @param fileId идентификатор задачи конвертации
+ * @param eventId идентификатор события результата
+ * @param correlationId идентификатор исходного запроса конвертации
  * @param status итоговый статус конвертации
- * @param result ссылка на результат конвертации
+ * @param result итоговый объект в S3
+ * @param skippedFiles список файлов, пропущенных при обработке ZIP
  * @param error информация об ошибке конвертации
  * @param completedAt время завершения конвертации
  */
 public record ConversionResultEvent(
         UUID eventId,
         UUID correlationId,
-        UUID fileId,
         String status,
         ResultObject result,
+        List<SkippedFile> skippedFiles,
         ErrorDetails error,
         Instant completedAt
 ) {
 
-    /**
-     * Представляет ссылку на созданный файл.
-     *
-     * @param bucket имя бакета
-     * @param objectKey ключ объекта в бакете
-     * @param fileName имя файла
-     */
+    public ConversionResultEvent {
+        skippedFiles = skippedFiles == null
+                ? List.of()
+                : List.copyOf(skippedFiles);
+    }
+
     public record ResultObject(
             String bucket,
             String objectKey,
             String fileName
-    ) {
-    }
+    ) {}
 
-    /**
-     * Представляет информацию об ошибке конвертации.
-     *
-     * @param code код ошибки
-     * @param message описание ошибки
-     */
+    public record SkippedFile(
+            String fileName,
+            String reason
+    ) {}
+
     public record ErrorDetails(
             String code,
             String message
-    ) {
-    }
+    ) {}
 }

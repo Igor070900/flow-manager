@@ -93,7 +93,6 @@ public class UploadFileService implements UploadFileUseCase {
 
             var requestEvent = new ConversionRequestEvent(
                     eventId,
-                    fileId,
                     bucket,
                     objectKey,
                     command.fileName()
