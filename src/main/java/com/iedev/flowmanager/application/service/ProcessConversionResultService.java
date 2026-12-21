@@ -53,12 +53,6 @@ public class ProcessConversionResultService implements ProcessConversionResultUs
 
         var task = taskOptional.get();
 
-        if (!task.getId().equals(event.fileId())) {
-            throw new IllegalArgumentException(
-                    "fileId does not match the task identified by correlationId"
-            );
-        }
-
         Instant requestPublishedAt = Objects.requireNonNull(
                 task.getRequestPublishedAt(),
                 "requestPublishedAt must not be null"
