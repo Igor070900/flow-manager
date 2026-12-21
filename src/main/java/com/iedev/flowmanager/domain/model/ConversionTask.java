@@ -8,10 +8,10 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Represents a file conversion task and its lifecycle.
+ * Представляет задачу конвертации файла и управляет её жизненным циклом.
  *
- * <p>A task starts in PROCESSING state and can transition
- * to either COMPLETED or FAILED state.</p>
+ * <p>Задача создаётся в статусе PROCESSING и может перейти
+ * в один из терминальных статусов: COMPLETED или FAILED.</p>
  */
 @Getter
 public class ConversionTask {
@@ -29,12 +29,12 @@ public class ConversionTask {
     private Instant expiresAt;
 
     /**
-     * Creates a new conversion task in PROCESSING state.
+     * Создаёт новую задачу конвертации в статусе PROCESSING.
      *
-     * @param id unique task identifier
-     * @param sourceObject reference to the source file in object storage
-     * @param requestEventId identifier of the conversion request event
-     * @param createdAt task creation timestamp
+     * @param id уникальный идентификатор задачи
+     * @param sourceObject ссылка на исходный файл в объектном хранилище
+     * @param requestEventId идентификатор события запроса на конвертацию
+     * @param createdAt время создания задачи
      */
     public ConversionTask(
             UUID id,
@@ -96,20 +96,15 @@ public class ConversionTask {
     }
 
     /**
-     * Marks the conversion request as published.
+     * Отмечает запрос на конвертацию как опубликованный.
      *
-     * @param publishedAt publication timestamp
-     * @return true if the publication timestamp was set, false otherwise
+     * @param publishedAt время успешной публикации запроса
      */
     public void markRequestPublished(Instant publishedAt) {
         Objects.requireNonNull(publishedAt, "publishedAt must not be null");
 
         if (requestPublishedAt != null) {
             throw new IllegalStateException("Request has already been published");
-        }
-
-        if (status != ConversionStatus.PROCESSING) {
-            throw new IllegalStateException("Task is not processing");
         }
 
         if (publishedAt.isBefore(createdAt)) {
@@ -120,12 +115,12 @@ public class ConversionTask {
     }
 
     /**
-     * Completes the task successfully.
+     * Завершает задачу конвертации успешно.
      *
-     * @param resultObject reference to the converted file
-     * @param completedAt completion timestamp
-     * @param retentionPeriod result retention period
-     * @return true if the task was completed, false if it was already terminal
+     * @param resultObject ссылка на сконвертированный файл
+     * @param completedAt время завершения конвертации
+     * @param retentionPeriod срок хранения результата
+     * @return true, если задача переведена в COMPLETED, false, если она уже завершена
      */
     public boolean complete(
             StorageObjectReference resultObject,
@@ -152,12 +147,12 @@ public class ConversionTask {
     }
 
     /**
-     * Marks the task as failed.
+     * Переводит задачу конвертации в статус FAILED.
      *
-     * @param error error details
-     * @param completedAt failure timestamp
-     * @param retentionPeriod task retention period
-     * @return true if the task was failed, false if it was already terminal
+     * @param error информация об ошибке конвертации
+     * @param completedAt время завершения задачи с ошибкой
+     * @param retentionPeriod срок хранения информации о задаче
+     * @return true, если задача переведена в FAILED, false, если она уже завершена
      */
     public boolean fail(TaskError error, Instant completedAt, Duration retentionPeriod) {
         Objects.requireNonNull(error, "error must not be null");
@@ -175,6 +170,52 @@ public class ConversionTask {
         this.completedAt = completedAt;
         this.expiresAt = completedAt.plus(retentionPeriod);
         this.status = ConversionStatus.FAILED;
+
+        return true;
+    }
+
+    /**
+     * Восстанавливает задачу после timeout на основании своевременно полученного
+     * результата конвертации.
+     *
+     * @param resultObject ссылка на сконвертированный файл, null для FAILED
+     * @param error ошибка конвертации, null для COMPLETED
+     * @param completedAt время завершения конвертации в PDF Toolkit
+     * @param retentionPeriod срок хранения результата или информации о задаче
+     * @return true, если задача восстановлена, false, если она не завершена timeout
+     */
+    public boolean recoverFromTimeout(
+            StorageObjectReference resultObject,
+            TaskError error,
+            Instant completedAt,
+            Duration retentionPeriod
+    ) {
+        Objects.requireNonNull(completedAt, "completedAt must not be null");
+        Objects.requireNonNull(retentionPeriod, "retentionPeriod must not be null");
+
+        if (retentionPeriod.isNegative() || retentionPeriod.isZero()) {
+            throw new IllegalArgumentException("retentionPeriod must be positive");
+        }
+
+        if (status != ConversionStatus.FAILED
+            || this.error == null
+            || !"CONVERSION_TIMEOUT".equals(this.error.code())) {
+            return false;
+        }
+
+        if ((resultObject == null) == (error == null)) {
+            throw new IllegalArgumentException(
+                    "Exactly one of resultObject or error must be provided"
+            );
+        }
+
+        this.resultObject = resultObject;
+        this.error = error;
+        this.completedAt = completedAt;
+        this.expiresAt = completedAt.plus(retentionPeriod);
+        this.status = error == null
+                ? ConversionStatus.COMPLETED
+                : ConversionStatus.FAILED;
 
         return true;
     }

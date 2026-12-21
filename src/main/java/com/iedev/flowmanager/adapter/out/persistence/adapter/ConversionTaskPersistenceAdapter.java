@@ -9,6 +9,8 @@ import com.iedev.flowmanager.domain.model.TaskError;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -105,5 +107,19 @@ public class ConversionTaskPersistenceAdapter implements ConversionTaskRepositor
     public Optional<ConversionTask> findById(UUID id) {
         return repository.findById(id)
                 .map(this::toDomain);
+    }
+
+    @Override
+    public Optional<ConversionTask> findByIdForUpdate(UUID id) {
+        return repository.findByIdForUpdate(id)
+                .map(this::toDomain);
+    }
+
+    @Override
+    public List<ConversionTask> findExpiredProcessingTasks(Instant deadline, int limit) {
+        return repository.findExpiredProcessingTasks(deadline, limit)
+                .stream()
+                .map(this::toDomain)
+                .toList();
     }
 }

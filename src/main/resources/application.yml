@@ -29,6 +29,9 @@ spring:
 
 conversion:
   retention-period: ${CONVERSION_RETENTION_PERIOD:7d}
+  request-timeout: ${CONVERSION_REQUEST_TIMEOUT:60m}
+  timeout-poll-interval: ${CONVERSION_TIMEOUT_POLL_INTERVAL:1m}
+  timeout-batch-size: ${CONVERSION_TIMEOUT_BATCH_SIZE:50}
   request-topic: ${CONVERSION_REQUEST_TOPIC:to-convert}
   result-topic: ${CONVERSION_RESULT_TOPIC:pdf-conversion-results}
   dlt-topic: ${CONVERSION_DLT_TOPIC:pdf-conversion-results-dlt}
