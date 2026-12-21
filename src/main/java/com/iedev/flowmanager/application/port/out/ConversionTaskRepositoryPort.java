@@ -24,4 +24,12 @@ public interface ConversionTaskRepositoryPort {
      * @return задача, если она найдена
      */
     Optional<ConversionTask> findByRequestEventId(UUID requestEventId);
+
+    /**
+     * Находит задачу конвертации по её идентификатору.
+     *
+     * @param id идентификатор задачи
+     * @return задача конвертации, если она найдена
+     */
+    Optional<ConversionTask> findById(UUID id);
 }

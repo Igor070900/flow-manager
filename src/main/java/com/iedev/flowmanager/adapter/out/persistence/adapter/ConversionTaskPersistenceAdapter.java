@@ -100,4 +100,10 @@ public class ConversionTaskPersistenceAdapter implements ConversionTaskRepositor
                 entity.getExpiresAt()
         );
     }
+
+    @Override
+    public Optional<ConversionTask> findById(UUID id) {
+        return repository.findById(id)
+                .map(this::toDomain);
+    }
 }
