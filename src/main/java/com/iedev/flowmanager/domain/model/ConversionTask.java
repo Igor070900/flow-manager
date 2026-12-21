@@ -173,4 +173,50 @@ public class ConversionTask {
 
         return true;
     }
+
+    /**
+     * Восстанавливает задачу после timeout на основании своевременно полученного
+     * результата конвертации.
+     *
+     * @param resultObject ссылка на сконвертированный файл, null для FAILED
+     * @param error ошибка конвертации, null для COMPLETED
+     * @param completedAt время завершения конвертации в PDF Toolkit
+     * @param retentionPeriod срок хранения результата или информации о задаче
+     * @return true, если задача восстановлена, false, если она не завершена timeout
+     */
+    public boolean recoverFromTimeout(
+            StorageObjectReference resultObject,
+            TaskError error,
+            Instant completedAt,
+            Duration retentionPeriod
+    ) {
+        Objects.requireNonNull(completedAt, "completedAt must not be null");
+        Objects.requireNonNull(retentionPeriod, "retentionPeriod must not be null");
+
+        if (retentionPeriod.isNegative() || retentionPeriod.isZero()) {
+            throw new IllegalArgumentException("retentionPeriod must be positive");
+        }
+
+        if (status != ConversionStatus.FAILED
+            || this.error == null
+            || !"CONVERSION_TIMEOUT".equals(this.error.code())) {
+            return false;
+        }
+
+        if ((resultObject == null) == (error == null)) {
+            throw new IllegalArgumentException(
+                    "Exactly one of resultObject or error must be provided"
+            );
+        }
+
+        this.resultObject = resultObject;
+        this.error = error;
+        this.completedAt = completedAt;
+        this.expiresAt = completedAt.plus(retentionPeriod);
+        this.status = error == null
+                ? ConversionStatus.COMPLETED
+                : ConversionStatus.FAILED;
+
+        return true;
+    }
 }
