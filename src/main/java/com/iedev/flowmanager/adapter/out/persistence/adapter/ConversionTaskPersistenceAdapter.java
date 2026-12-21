@@ -8,6 +8,7 @@ import com.iedev.flowmanager.domain.model.StorageObjectReference;
 import com.iedev.flowmanager.domain.model.TaskError;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -121,5 +122,19 @@ public class ConversionTaskPersistenceAdapter implements ConversionTaskRepositor
                 .stream()
                 .map(this::toDomain)
                 .toList();
+    }
+
+    @Override
+    public List<ConversionTask> findExpiredCompletedTasks(Instant now, int limit) {
+        return repository.findExpiredCompletedTasks(now, limit)
+                .stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void deleteById(UUID id) {
+        repository.deleteById(id);
     }
 }

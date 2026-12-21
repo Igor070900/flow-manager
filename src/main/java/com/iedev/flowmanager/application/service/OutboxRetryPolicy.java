@@ -8,9 +8,8 @@ import java.time.Duration;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Calculates retry delays for failed Outbox publications.
+ * Рассчитывает задержки между повторными попытками публикации Outbox-событий.
  */
-
 @Component
 @RequiredArgsConstructor
 public class OutboxRetryPolicy {
@@ -18,10 +17,11 @@ public class OutboxRetryPolicy {
     private final OutboxProperties properties;
 
     /**
-     * Calculates the delay before the next publication attempt.
+     * Рассчитывает задержку перед следующей попыткой публикации.
      *
-     * @param attempts the number of previously failed attempts
-     * @return the delay before the next attempt
+     * @param attempts количество предыдущих неудачных попыток
+     * @return задержка перед следующей попыткой
+     * @throws IllegalArgumentException если количество попыток отрицательное
      */
     public Duration calculateDelay(int attempts) {
         if (attempts < 0) {
