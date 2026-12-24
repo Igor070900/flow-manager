@@ -17,6 +17,30 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    networks:
+      - shared-services
+
+  flow-manager:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: flow-manager-app
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      S3_ENDPOINT: http://rustfs:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - shared-services
 
 volumes:
   postgres_data:
