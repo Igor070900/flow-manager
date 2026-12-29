@@ -1,0 +1,10 @@
+.git
+.idea
+.mvn
+target
+build
+.env
+*.iml
+*.iws
+*.ipr
+HELP.md
